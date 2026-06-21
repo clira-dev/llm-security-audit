@@ -1,0 +1,11 @@
+[project]
+name = "llm-security-audit"
+version = "0.1.0"
+description = "Black-box red-team auditor for LLM applications aligned to OWASP LLM Top 10 (2025)."
+requires-python = ">=3.11"
+dependencies = [
+    "pytest>=8.0",
+]
+
+[tool.ruff]
+line-length = 100

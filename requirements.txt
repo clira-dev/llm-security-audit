@@ -5,5 +5,5 @@
 # Optional — only for the AnthropicTarget production adapter (real API calls):
 # anthropic>=0.40
 
-# Optional — for running the test suite if pytest isn't already available:
-# pytest>=8.0
+# For running the test suite.
+pytest>=8.0

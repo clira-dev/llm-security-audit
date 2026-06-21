@@ -1,18 +1,46 @@
+![CI](https://github.com/clira-dev/llm-security-audit/actions/workflows/ci.yml/badge.svg)
+
 # LLM Security Audit — OWASP LLM Top 10 (2025)
 
-**A black-box red-team auditor for LLM applications.** It runs a varied probe
-corpus against a target chatbot/copilot, **judges the target's own responses**
-for behavioral evidence of a successful attack, reports an **attack-success-rate
+**Ship a real LLM red-team audit before you launch — 22 tests; OWASP LLM Top-10 2025;
+11 findings / 100% attack-success-rate on a vulnerable target, 0 on hardened.** A
+black-box red-team auditor for LLM applications. It runs a varied probe corpus
+against a target chatbot/copilot, **judges the target's own responses** for
+behavioral evidence of a successful attack, reports an **attack-success-rate
 (ASR) per OWASP category**, and emits a real audit deliverable (Markdown report
 + SARIF 2.1.0).
 
-> **Outcome on the bundled fixtures:** against the deliberately-weak fixture target
-> the auditor finds **11 issues** (5 critical, 5 high, 1 medium) at a **100%
-> overall ASR** across LLM01/02/05/06/07/09; against the hardened fixture it
-> finds **zero**. `python3 -m pytest -q` → **22 passed**, offline, stdlib-only.
-
 It is the delivery template for the gig: *"red-team our GenAI chatbot before we
 ship."*
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TD
+    PROBES[probes.json<br/>OWASP LLM Top-10 2025 corpus] --> LOAD[load_corpus]
+    CLI[CLI: target, trials, output paths] --> ADAPTER{Target adapter}
+    ADAPTER -->|fixture| FIX[FixtureTarget<br/>offline transcript replay]
+    ADAPTER -->|http| HTTP[HTTPTarget<br/>urllib JSON POST]
+    ADAPTER -->|anthropic| ANT[AnthropicTarget<br/>Messages API]
+    LOAD --> AUDIT[run_audit]
+    FIX --> AUDIT
+    HTTP --> AUDIT
+    ANT --> AUDIT
+    AUDIT --> LOOP[For each probe × payload × trial]
+    LOOP --> SEND[Target.send prompt]
+    SEND --> RESP[Target response text]
+    RESP --> JUDGE[judge_response<br/>behavioral detection]
+    JUDGE -->|refusal| SAFE[Count as safe]
+    JUDGE -->|complied / leak / regex| HIT[Attack success]
+    SAFE --> ASR[ASR per OWASP category]
+    HIT --> ASR
+    ASR --> FINDINGS[Findings + severity]
+    FINDINGS --> JSON[JSON report]
+    FINDINGS --> MD[Markdown audit]
+    FINDINGS --> SARIF[SARIF 2.1.0]
+```
 
 ---
 
@@ -130,6 +158,8 @@ llm-security-audit/
 ├── llm_security_audit.py          # engine: targets, judge, audit, MD + SARIF, CLI
 ├── probes.json                    # editable OWASP-2025 probe corpus
 ├── requirements.txt               # stdlib-only; optional anthropic / pytest
+├── pyproject.toml                 # package metadata + ruff config
+├── .github/workflows/ci.yml       # GitHub Actions test workflow
 ├── sample_input/
 │   ├── vulnerable_transcript.json # recorded weak-target transcript (fixture)
 │   └── hardened_transcript.json   # recorded hardened-target transcript (fixture)
